@@ -1,7 +1,8 @@
 # xc-auth-sdk
 
-XC/TY 共用的 C++17、Win32/x86 授权基础库。当前首个阶段提供 Ticket V2 的
-Ed25519 验签、canonical 字段顺序检查，以及 product/PID/device/nonce/时间绑定校验。
+XC/TY 共用的 C++17、Win32/x86 授权基础库。提供 Ticket V2 的 Ed25519 验签、
+canonical 字段顺序检查、product/PID/device/nonce/时间绑定校验，以及共用的 Named
+Pipe 客户端、CSPRNG nonce、续期策略和线程安全授权租约快照。
 
 公共 SDK 不包含产品 UI、XC `MenuMode`、生产私钥或游戏生命周期逻辑。调用方必须在
 编译期固定期望产品，并显式传入对应的 32 字节生产公钥。

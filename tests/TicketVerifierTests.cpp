@@ -1,4 +1,8 @@
 #include "xc_auth/TicketVerifier.h"
+#include "xc_auth/AuthorizationPolicy.h"
+#include "xc_auth/LeaseTracker.h"
+#include "xc_auth/Nonce.h"
+#include "xc_auth/PipeClient.h"
 #include "monocypher-ed25519.h"
 
 #include <array>
@@ -52,6 +56,13 @@ SignedFixture MakeFixture(const std::string& json, const uint8_t secretKey[64])
 
 int main()
 {
+    static_assert(xc::auth::policy::IsTicketLifetimeAllowed(1000, 1600));
+    static_assert(!xc::auth::policy::IsTicketLifetimeAllowed(1000, 1601));
+    static_assert(xc::auth::policy::RefreshIntervalMs(600) == 360'000);
+    const std::string nonceA = xc::auth::GenerateNonce();
+    const std::string nonceB = xc::auth::GenerateNonce();
+    assert(nonceA.size() == 43 && nonceB.size() == 43 && nonceA != nonceB);
+
     std::array<uint8_t, 32> seed{};
     for (size_t i = 0; i < seed.size(); ++i) seed[i] = static_cast<uint8_t>(i + 1);
     uint8_t secretKey[64]{};
@@ -67,6 +78,23 @@ int main()
     assert(result.valid);
     assert(result.ticket.productId == "xc");
     assert(result.ticket.expiresAt == 1600);
+
+    xc::auth::LeaseTracker lease;
+    assert(lease.Accept(result.ticket, 10'000));
+    assert(lease.Valid(1200, 10'001, true));
+    assert(!lease.Valid(1200, 10'001, false));
+    assert(!lease.RefreshDue(369'999));
+    assert(lease.RefreshDue(370'000));
+    auto changedSession = result.ticket;
+    changedSession.sessionId = "other-session";
+    assert(!lease.Accept(changedSession, 20'000));
+    lease.Invalidate();
+    assert(!lease.Snapshot().authorized);
+
+    xc::auth::PipeClient idlePipe;
+    assert(idlePipe.Start(L"\\\\.\\pipe\\xc-auth-sdk-no-server", {}, {}, {}));
+    idlePipe.Stop();
+    assert(idlePipe.WorkerStopped());
 
     result = verifier.Verify(signedV2.payload, signedV2.signature,
         "ty", 1234, "device", "nonce", 1200);

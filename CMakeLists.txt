@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.20)
 project(xc_auth_sdk LANGUAGES C CXX)
 
 add_library(xc_auth_sdk STATIC
+    src/LeaseTracker.cpp
+    src/Nonce.cpp
+    src/PipeClient.cpp
     src/TicketVerifier.cpp
     third_party/monocypher/src/monocypher.c
     third_party/monocypher/src/optional/monocypher-ed25519.c)
@@ -12,6 +15,9 @@ target_include_directories(xc_auth_sdk
         third_party/json/single_include
         third_party/monocypher/src
         third_party/monocypher/src/optional)
+if(WIN32)
+    target_link_libraries(xc_auth_sdk PUBLIC bcrypt)
+endif()
 
 option(XC_AUTH_SDK_BUILD_TESTS "Build SDK tests" ON)
 if(XC_AUTH_SDK_BUILD_TESTS)

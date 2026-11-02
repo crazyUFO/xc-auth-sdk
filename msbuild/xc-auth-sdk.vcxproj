@@ -32,10 +32,19 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'"><ClCompile><RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary></ClCompile></ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'"><ClCompile><RuntimeLibrary>MultiThreaded</RuntimeLibrary><Optimization>MaxSpeed</Optimization></ClCompile></ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\LeaseTracker.cpp" />
+    <ClCompile Include="..\src\Nonce.cpp" />
+    <ClCompile Include="..\src\PipeClient.cpp" />
     <ClCompile Include="..\src\TicketVerifier.cpp" />
     <ClCompile Include="..\third_party\monocypher\src\monocypher.c" />
     <ClCompile Include="..\third_party\monocypher\src\optional\monocypher-ed25519.c" />
   </ItemGroup>
-  <ItemGroup><ClInclude Include="..\include\xc_auth\TicketVerifier.h" /></ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\include\xc_auth\AuthorizationPolicy.h" />
+    <ClInclude Include="..\include\xc_auth\LeaseTracker.h" />
+    <ClInclude Include="..\include\xc_auth\Nonce.h" />
+    <ClInclude Include="..\include\xc_auth\PipeClient.h" />
+    <ClInclude Include="..\include\xc_auth\TicketVerifier.h" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
