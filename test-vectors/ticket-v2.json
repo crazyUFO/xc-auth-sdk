@@ -1,0 +1,8 @@
+{
+  "description": "Ticket V2 canonical cross-language interoperability vector",
+  "seed_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+  "public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "payload_utf8": "{\"v\":2,\"product_id\":\"xc\",\"session_id\":\"session\",\"license_id\":\"license\",\"device_id\":\"device\",\"pid\":1234,\"nonce\":\"nonce\",\"iat\":1000,\"exp\":1600}",
+  "payload_base64url": "eyJ2IjoyLCJwcm9kdWN0X2lkIjoieGMiLCJzZXNzaW9uX2lkIjoic2Vzc2lvbiIsImxpY2Vuc2VfaWQiOiJsaWNlbnNlIiwiZGV2aWNlX2lkIjoiZGV2aWNlIiwicGlkIjoxMjM0LCJub25jZSI6Im5vbmNlIiwiaWF0IjoxMDAwLCJleHAiOjE2MDB9",
+  "signature_base64url": "1NZnKJcKIeGGyPY0mHkDkXd4-m-YDZLSLbPMO6KownwQexoctm4LlW7sv2LugBw7oz2YrrRw4TqJDC1CISEpDA"
+}

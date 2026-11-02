@@ -73,6 +73,12 @@ int main()
     const std::string v2 =
         R"({"v":2,"product_id":"xc","session_id":"session","license_id":"license","device_id":"device","pid":1234,"nonce":"nonce","iat":1000,"exp":1600})";
     const auto signedV2 = MakeFixture(v2, secretKey);
+    const std::string vectorPayload =
+        "eyJ2IjoyLCJwcm9kdWN0X2lkIjoieGMiLCJzZXNzaW9uX2lkIjoic2Vzc2lvbiIsImxpY2Vuc2VfaWQiOiJsaWNlbnNlIiwiZGV2aWNlX2lkIjoiZGV2aWNlIiwicGlkIjoxMjM0LCJub25jZSI6Im5vbmNlIiwiaWF0IjoxMDAwLCJleHAiOjE2MDB9";
+    const std::string vectorSignature =
+        "1NZnKJcKIeGGyPY0mHkDkXd4-m-YDZLSLbPMO6KownwQexoctm4LlW7sv2LugBw7oz2YrrRw4TqJDC1CISEpDA";
+    assert(signedV2.payload == vectorPayload);
+    assert(signedV2.signature == vectorSignature);
     auto result = verifier.Verify(signedV2.payload, signedV2.signature,
         "xc", 1234, "device", "nonce", 1200);
     assert(result.valid);

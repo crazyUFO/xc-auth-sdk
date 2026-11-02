@@ -24,6 +24,10 @@ ctest --test-dir build -C Debug --output-on-failure
 依赖固定为仓库中的 Monocypher 与 nlohmann/json submodule commit。测试密钥只存在于
 测试进程中，不进入生产静态库。
 
+`test-vectors/ticket-v2.json` 是 Server 与 C++ SDK 共用的 Ticket V2 互操作向量。
+协议字段或编码发生版本化变更时，可运行 `node tools/generate-test-vector.mjs` 重新生成并
+同步更新两端测试；不得只更新某一端的预期值。
+
 ## MSBuild
 
 ```powershell
