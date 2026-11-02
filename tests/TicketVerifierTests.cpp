@@ -1,0 +1,109 @@
+#include "xc_auth/TicketVerifier.h"
+#include "monocypher-ed25519.h"
+
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+#include <string>
+
+namespace {
+
+std::string Base64Url(const uint8_t* data, size_t size)
+{
+    static constexpr char alphabet[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string result;
+    for (size_t i = 0; i < size; i += 3) {
+        const uint32_t a = data[i];
+        const uint32_t b = i + 1 < size ? data[i + 1] : 0;
+        const uint32_t c = i + 2 < size ? data[i + 2] : 0;
+        const uint32_t value = (a << 16) | (b << 8) | c;
+        result.push_back(alphabet[(value >> 18) & 63]);
+        result.push_back(alphabet[(value >> 12) & 63]);
+        if (i + 1 < size) result.push_back(alphabet[(value >> 6) & 63]);
+        if (i + 2 < size) result.push_back(alphabet[value & 63]);
+    }
+    return result;
+}
+
+std::string Sign(const std::string& payload, const uint8_t secretKey[64])
+{
+    uint8_t signature[64]{};
+    crypto_ed25519_sign(signature, secretKey,
+        reinterpret_cast<const uint8_t*>(payload.data()), payload.size());
+    return Base64Url(signature, sizeof(signature));
+}
+
+struct SignedFixture {
+    std::string payload;
+    std::string signature;
+};
+
+SignedFixture MakeFixture(const std::string& json, const uint8_t secretKey[64])
+{
+    return {
+        Base64Url(reinterpret_cast<const uint8_t*>(json.data()), json.size()),
+        Sign(json, secretKey),
+    };
+}
+
+} // namespace
+
+int main()
+{
+    std::array<uint8_t, 32> seed{};
+    for (size_t i = 0; i < seed.size(); ++i) seed[i] = static_cast<uint8_t>(i + 1);
+    uint8_t secretKey[64]{};
+    std::array<uint8_t, 32> publicKey{};
+    crypto_ed25519_key_pair(secretKey, publicKey.data(), seed.data());
+    xc::auth::TicketVerifier verifier(publicKey);
+
+    const std::string v2 =
+        R"({"v":2,"product_id":"xc","session_id":"session","license_id":"license","device_id":"device","pid":1234,"nonce":"nonce","iat":1000,"exp":1600})";
+    const auto signedV2 = MakeFixture(v2, secretKey);
+    auto result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "xc", 1234, "device", "nonce", 1200);
+    assert(result.valid);
+    assert(result.ticket.productId == "xc");
+    assert(result.ticket.expiresAt == 1600);
+
+    result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "ty", 1234, "device", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidProduct);
+    result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "xc", 9999, "device", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidProcess);
+    result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "xc", 1234, "other", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidDevice);
+    result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "xc", 1234, "device", "other", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidNonce);
+    result = verifier.Verify(signedV2.payload, signedV2.signature,
+        "xc", 1234, "device", "nonce", 1600);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::Expired);
+
+    const std::string v1 =
+        R"({"v":1,"product_id":"xc","session_id":"session","license_id":"license","device_id":"device","pid":1234,"nonce":"nonce","iat":1000,"exp":1600})";
+    const auto signedV1 = MakeFixture(v1, secretKey);
+    result = verifier.Verify(signedV1.payload, signedV1.signature,
+        "xc", 1234, "device", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidVersion);
+
+    const std::string reordered =
+        R"({"product_id":"xc","v":2,"session_id":"session","license_id":"license","device_id":"device","pid":1234,"nonce":"nonce","iat":1000,"exp":1600})";
+    const auto signedReordered = MakeFixture(reordered, secretKey);
+    result = verifier.Verify(signedReordered.payload, signedReordered.signature,
+        "xc", 1234, "device", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidJson);
+
+    std::string damagedSignature = signedV2.signature;
+    damagedSignature[0] = damagedSignature[0] == 'A' ? 'B' : 'A';
+    result = verifier.Verify(signedV2.payload, damagedSignature,
+        "xc", 1234, "device", "nonce", 1200);
+    assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidSignature);
+
+    std::cout << "TicketVerifierTests passed\n";
+    return 0;
+}
