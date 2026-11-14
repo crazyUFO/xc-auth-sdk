@@ -33,6 +33,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'"><ClCompile><RuntimeLibrary>MultiThreaded</RuntimeLibrary><Optimization>MaxSpeed</Optimization></ClCompile></ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\LeaseTracker.cpp" />
+    <ClCompile Include="..\src\LayoutEnvelope.cpp" />
     <ClCompile Include="..\src\Nonce.cpp" />
     <ClCompile Include="..\src\PipeClient.cpp" />
     <ClCompile Include="..\src\TicketVerifier.cpp" />
@@ -42,6 +43,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\xc_auth\AuthorizationPolicy.h" />
     <ClInclude Include="..\include\xc_auth\LeaseTracker.h" />
+    <ClInclude Include="..\include\xc_auth\LayoutEnvelope.h" />
     <ClInclude Include="..\include\xc_auth\Nonce.h" />
     <ClInclude Include="..\include\xc_auth\PipeClient.h" />
     <ClInclude Include="..\include\xc_auth\TicketVerifier.h" />
