@@ -98,6 +98,8 @@ bool DecryptAesGcm(const std::array<uint8_t, 32>& key, const std::vector<uint8_t
     BCRYPT_KEY_HANDLE keyHandle = nullptr;
     DWORD objectSize = 0;
     DWORD received = 0;
+    ULONG written = 0;
+    BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO authInfo{};
     std::vector<uint8_t> keyObject;
     bool ok = false;
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_AES_ALGORITHM, nullptr, 0))) goto cleanup;
@@ -110,7 +112,6 @@ bool DecryptAesGcm(const std::array<uint8_t, 32>& key, const std::vector<uint8_t
     if (!BCRYPT_SUCCESS(BCryptGenerateSymmetricKey(algorithm, &keyHandle, keyObject.data(), objectSize,
             const_cast<PUCHAR>(key.data()), static_cast<ULONG>(key.size()), 0))) goto cleanup;
 
-    BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO authInfo;
     BCRYPT_INIT_AUTH_MODE_INFO(authInfo);
     authInfo.pbNonce = const_cast<PUCHAR>(nonce.data());
     authInfo.cbNonce = static_cast<ULONG>(nonce.size());
@@ -119,7 +120,6 @@ bool DecryptAesGcm(const std::array<uint8_t, 32>& key, const std::vector<uint8_t
     authInfo.pbTag = const_cast<PUCHAR>(tag.data());
     authInfo.cbTag = static_cast<ULONG>(tag.size());
     plaintext.resize(ciphertext.size());
-    ULONG written = 0;
     if (!BCRYPT_SUCCESS(BCryptDecrypt(keyHandle, const_cast<PUCHAR>(ciphertext.data()),
             static_cast<ULONG>(ciphertext.size()), &authInfo, nullptr, 0,
             plaintext.data(), static_cast<ULONG>(plaintext.size()), &written, 0))) goto cleanup;
