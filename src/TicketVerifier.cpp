@@ -1,8 +1,10 @@
 #include "xc_auth/TicketVerifier.h"
 
 #include "monocypher-ed25519.h"
+#include "monocypher.h"
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <array>
 #include <limits>
 #include <vector>
@@ -151,6 +153,17 @@ TicketVerifyResult TicketVerifier::Verify(
         result.ticket.pid = static_cast<uint32_t>(pid);
         result.ticket.issuedAt = issuedAt;
         result.ticket.expiresAt = expiresAt;
+        std::vector<uint8_t> layoutSeedInput;
+        layoutSeedInput.reserve(payloadBytes.size() + signature.size());
+        layoutSeedInput.insert(layoutSeedInput.end(), payloadBytes.begin(), payloadBytes.end());
+        layoutSeedInput.insert(layoutSeedInput.end(), signature.begin(), signature.end());
+        std::array<uint8_t, 64> fullLayoutSeed{};
+        crypto_blake2b(fullLayoutSeed.data(), fullLayoutSeed.size(),
+            layoutSeedInput.data(), layoutSeedInput.size());
+        std::copy_n(fullLayoutSeed.begin(), result.ticket.layoutKeySeed.size(),
+            result.ticket.layoutKeySeed.begin());
+        crypto_wipe(fullLayoutSeed.data(), fullLayoutSeed.size());
+        crypto_wipe(layoutSeedInput.data(), layoutSeedInput.size());
         return result;
     }
     catch (const nlohmann::json::exception&) {

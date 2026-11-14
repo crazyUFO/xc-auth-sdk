@@ -29,6 +29,9 @@ struct VerifiedTicket {
     uint32_t pid = 0;
     int64_t issuedAt = 0;
     int64_t expiresAt = 0;
+    // Session-bound material for the separately delivered runtime layout.
+    // Populated only after the Ticket V2 signature and all bindings pass.
+    std::array<uint8_t, 32> layoutKeySeed{};
 };
 
 struct TicketVerifyResult {

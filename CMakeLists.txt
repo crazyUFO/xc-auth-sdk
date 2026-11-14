@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(xc_auth_sdk LANGUAGES C CXX)
 
 add_library(xc_auth_sdk STATIC
+    src/LayoutEnvelope.cpp
     src/LeaseTracker.cpp
     src/Nonce.cpp
     src/PipeClient.cpp

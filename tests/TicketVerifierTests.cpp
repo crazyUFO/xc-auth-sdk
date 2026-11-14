@@ -1,6 +1,7 @@
 #include "xc_auth/TicketVerifier.h"
 #include "xc_auth/AuthorizationPolicy.h"
 #include "xc_auth/LeaseTracker.h"
+#include "xc_auth/LayoutEnvelope.h"
 #include "xc_auth/Nonce.h"
 #include "xc_auth/PipeClient.h"
 #include "monocypher-ed25519.h"
@@ -82,6 +83,9 @@ int main()
     auto result = verifier.Verify(signedV2.payload, signedV2.signature,
         "xc", 1234, "device", "nonce", 1200);
     assert(result.valid);
+    bool hasLayoutSeed = false;
+    for (const auto value : result.ticket.layoutKeySeed) hasLayoutSeed = hasLayoutSeed || value != 0;
+    assert(hasLayoutSeed);
     assert(result.ticket.productId == "xc");
     assert(result.ticket.expiresAt == 1600);
 
@@ -137,6 +141,26 @@ int main()
     result = verifier.Verify(signedV2.payload, damagedSignature,
         "xc", 1234, "device", "nonce", 1200);
     assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidSignature);
+
+    xc::auth::VerifiedTicket layoutTicket;
+    layoutTicket.productId = "ty";
+    for (size_t i = 0; i < layoutTicket.layoutKeySeed.size(); ++i)
+        layoutTicket.layoutKeySeed[i] = static_cast<uint8_t>(i);
+    const std::string layoutEnvelope =
+        R"({"v":1,"algorithm":"A256GCM","product_id":"ty","target_arch":"x86","schema_version":1,"layout_revision":3,"game_fingerprint":"test-fingerprint","salt":"EBESExQVFhcYGRobHB0eHw","nonce":"ICEiIyQlJicoKSor","ciphertext":"JuEwCPcfIEsbDXDpjL6ABJmWWOHhQAuqPpztoaGoSRONwZ5dWSgLC3_u_s8P6B3_waxypzTVzWrm8MLdkl75wq7T5_Trz9lNA2dAymsxSdpAoRtuNL3iHGD6cPLL02dZ5jgyh75glxXNWXO2g0ohlJO02no07j1vfcvjdMFXHW-_5Ck","tag":"ILZroQcV3XPGF5JMP2HgvA"})";
+    const auto decodedLayout = xc::auth::DecodeLayoutEnvelope(
+        layoutEnvelope, layoutTicket, "ty", "test-fingerprint", 1);
+    assert(decodedLayout.valid);
+    assert(decodedLayout.layout.layoutRevision == 3);
+    assert(decodedLayout.layout.canonicalJson.find("\"10\":20") != std::string::npos);
+    auto tamperedEnvelope = layoutEnvelope;
+    const auto tagPosition = tamperedEnvelope.find("ILZro");
+    assert(tagPosition != std::string::npos);
+    tamperedEnvelope[tagPosition] = 'J';
+    const auto tamperedResult = xc::auth::DecodeLayoutEnvelope(
+        tamperedEnvelope, layoutTicket, "ty", "test-fingerprint", 1);
+    assert(!tamperedResult.valid &&
+        tamperedResult.failure == xc::auth::LayoutDecodeFailure::AuthenticationFailed);
 
     std::cout << "TicketVerifierTests passed\n";
     return 0;
