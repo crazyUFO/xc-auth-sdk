@@ -1,0 +1,33 @@
+{
+  "description": "Layout envelope v1 canonical cross-language interoperability vector",
+  "public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "ticket": {
+    "payload": "eyJ2IjoyLCJwcm9kdWN0X2lkIjoidHkiLCJzZXNzaW9uX2lkIjoic2Vzc2lvbiIsImxpY2Vuc2VfaWQiOiJsaWNlbnNlIiwiZGV2aWNlX2lkIjoiZGV2aWNlIiwicGlkIjoxMjM0LCJub25jZSI6Im5vbmNlIiwiaWF0IjoxMDAwLCJleHAiOjE2MDB9",
+    "signature": "EavibRb9ZqcMU0f09muTHCz64Nt3N4X55Qsg2TfmctY591bhkMAyIkQumdx2aJ9ORePr42q_ZuS1NdwPismyAQ"
+  },
+  "document": {
+    "productId": "ty",
+    "targetArch": "x86",
+    "schemaVersion": 1,
+    "layoutRevision": 3,
+    "gameFingerprint": "test-fingerprint",
+    "entries": {
+      "10": 20
+    }
+  },
+  "salt_hex": "101112131415161718191a1b1c1d1e1f",
+  "nonce_hex": "202122232425262728292a2b",
+  "envelope": {
+    "v": 1,
+    "algorithm": "A256GCM",
+    "product_id": "ty",
+    "target_arch": "x86",
+    "schema_version": 1,
+    "layout_revision": 3,
+    "game_fingerprint": "test-fingerprint",
+    "salt": "EBESExQVFhcYGRobHB0eHw",
+    "nonce": "ICEiIyQlJicoKSor",
+    "ciphertext": "JVZhmpRYTlOPTC5biRphy55bqLMAsUSJx4TqMkLOSBSyWmu6bUMpYNS6QN-hNJLkeJ-lz49I32YKO3wSQTaFCY6VXrn_s0G__7LHapeCTMnjZxOoWHFPK21HASYSne1gVw88U2aktWM4zTzXvFgipxB3cDjzd6z3nkfI5KM_bnOyGs4",
+    "tag": "3aOE_8bh430j_5cHgXwC9g"
+  }
+}

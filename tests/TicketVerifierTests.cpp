@@ -5,10 +5,12 @@
 #include "xc_auth/Nonce.h"
 #include "xc_auth/PipeClient.h"
 #include "monocypher-ed25519.h"
+#include <nlohmann/json.hpp>
 
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -142,23 +144,29 @@ int main()
         "xc", 1234, "device", "nonce", 1200);
     assert(!result.valid && result.failure == xc::auth::TicketVerifyFailure::InvalidSignature);
 
-    xc::auth::VerifiedTicket layoutTicket;
-    layoutTicket.productId = "ty";
-    for (size_t i = 0; i < layoutTicket.layoutKeySeed.size(); ++i)
-        layoutTicket.layoutKeySeed[i] = static_cast<uint8_t>(i);
-    const std::string layoutEnvelope =
-        R"({"v":1,"algorithm":"A256GCM","product_id":"ty","target_arch":"x86","schema_version":1,"layout_revision":3,"game_fingerprint":"test-fingerprint","salt":"EBESExQVFhcYGRobHB0eHw","nonce":"ICEiIyQlJicoKSor","ciphertext":"JuEwCPcfIEsbDXDpjL6ABJmWWOHhQAuqPpztoaGoSRONwZ5dWSgLC3_u_s8P6B3_waxypzTVzWrm8MLdkl75wq7T5_Trz9lNA2dAymsxSdpAoRtuNL3iHGD6cPLL02dZ5jgyh75glxXNWXO2g0ohlJO02no07j1vfcvjdMFXHW-_5Ck","tag":"ILZroQcV3XPGF5JMP2HgvA"})";
+    std::ifstream layoutVectorFile(XC_AUTH_TEST_VECTOR_DIR "/layout-envelope-v1.json");
+    assert(layoutVectorFile.good());
+    nlohmann::ordered_json layoutVector;
+    layoutVectorFile >> layoutVector;
+    const auto& vectorTicket = layoutVector.at("ticket");
+    const auto layoutTicketResult = verifier.Verify(
+        vectorTicket.at("payload").get<std::string>(),
+        vectorTicket.at("signature").get<std::string>(),
+        "ty", 1234, "device", "nonce", 1200);
+    assert(layoutTicketResult.valid);
+    const std::string layoutEnvelope = layoutVector.at("envelope").dump();
     const auto decodedLayout = xc::auth::DecodeLayoutEnvelope(
-        layoutEnvelope, layoutTicket, "ty", "test-fingerprint", 1);
+        layoutEnvelope, layoutTicketResult.ticket, "ty", "test-fingerprint", 1);
     assert(decodedLayout.valid);
     assert(decodedLayout.layout.layoutRevision == 3);
     assert(decodedLayout.layout.canonicalJson.find("\"10\":20") != std::string::npos);
     auto tamperedEnvelope = layoutEnvelope;
-    const auto tagPosition = tamperedEnvelope.find("ILZro");
+    const std::string vectorTag = layoutVector.at("envelope").at("tag").get<std::string>();
+    const auto tagPosition = tamperedEnvelope.find(vectorTag);
     assert(tagPosition != std::string::npos);
-    tamperedEnvelope[tagPosition] = 'J';
+    tamperedEnvelope[tagPosition] = tamperedEnvelope[tagPosition] == 'A' ? 'B' : 'A';
     const auto tamperedResult = xc::auth::DecodeLayoutEnvelope(
-        tamperedEnvelope, layoutTicket, "ty", "test-fingerprint", 1);
+        tamperedEnvelope, layoutTicketResult.ticket, "ty", "test-fingerprint", 1);
     assert(!tamperedResult.valid &&
         tamperedResult.failure == xc::auth::LayoutDecodeFailure::AuthenticationFailed);
 
