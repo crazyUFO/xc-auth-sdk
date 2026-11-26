@@ -90,6 +90,19 @@ int main()
     assert(hasLayoutSeed);
     assert(result.ticket.productId == "xc");
     assert(result.ticket.expiresAt == 1600);
+    assert(result.ticket.version == 2);
+    assert(result.ticket.diagnosticUntil == 0);
+    assert(result.ticket.diagnosticLevel == 0);
+
+    const std::string v3 =
+        R"({"v":3,"product_id":"ty","session_id":"session","license_id":"license","device_id":"device","pid":1234,"nonce":"nonce","iat":1000,"exp":1600,"diag_until":1500,"diag_level":3})";
+    const auto signedV3 = MakeFixture(v3, secretKey);
+    auto v3Result = verifier.Verify(signedV3.payload, signedV3.signature,
+        "ty", 1234, "device", "nonce", 1200);
+    assert(v3Result.valid);
+    assert(v3Result.ticket.version == 3);
+    assert(v3Result.ticket.diagnosticUntil == 1500);
+    assert(v3Result.ticket.diagnosticLevel == 3);
 
     xc::auth::LeaseTracker lease;
     assert(lease.Accept(result.ticket, 10'000));

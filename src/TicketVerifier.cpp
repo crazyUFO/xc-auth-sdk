@@ -102,20 +102,24 @@ TicketVerifyResult TicketVerifier::Verify(
     try {
         const std::string payload(payloadBytes.begin(), payloadBytes.end());
         const auto value = nlohmann::ordered_json::parse(payload);
-        if (!value.is_object() || value.size() != 9)
+        if (!value.is_object() || (value.size() != 9 && value.size() != 11))
             return Failure(TicketVerifyFailure::InvalidJson, "Ticket field count is invalid");
+        if (!value.contains("v") || !value["v"].is_number_integer())
+            return Failure(TicketVerifyFailure::InvalidVersion, "Ticket version is invalid");
+        const int version = value["v"].get<int>();
+        if ((version == 2 && value.size() != 9) || (version == 3 && value.size() != 11) ||
+            (version != 2 && version != 3))
+            return Failure(TicketVerifyFailure::InvalidVersion, "Ticket version is unsupported");
 
-        static constexpr std::array<const char*, 9> expectedKeys{
+        static constexpr std::array<const char*, 11> expectedKeys{
             "v", "product_id", "session_id", "license_id", "device_id",
-            "pid", "nonce", "iat", "exp"
+            "pid", "nonce", "iat", "exp", "diag_until", "diag_level"
         };
         size_t keyIndex = 0;
         for (auto it = value.begin(); it != value.end(); ++it, ++keyIndex) {
             if (it.key() != expectedKeys[keyIndex])
                 return Failure(TicketVerifyFailure::InvalidJson, "Ticket field order is invalid");
         }
-        if (!value["v"].is_number_integer() || value["v"].get<int>() != 2)
-            return Failure(TicketVerifyFailure::InvalidVersion, "Ticket version is not V2");
         for (const char* key : {"product_id", "session_id", "license_id", "device_id", "nonce"}) {
             if (!value[key].is_string() || value[key].get_ref<const std::string&>().empty())
                 return Failure(TicketVerifyFailure::InvalidJson, "Ticket string field is invalid");
@@ -143,8 +147,18 @@ TicketVerifyResult TicketVerifier::Verify(
         if (expiresAt <= nowUnixSeconds)
             return Failure(TicketVerifyFailure::Expired, "Ticket expired");
 
+        int64_t diagnosticUntil = 0;
+        int64_t diagnosticLevel = 0;
+        if (version == 3 &&
+            (!ReadInt64(value["diag_until"], diagnosticUntil) || diagnosticUntil < 0 ||
+             !ReadInt64(value["diag_level"], diagnosticLevel) || diagnosticLevel < 0 ||
+             diagnosticLevel > 3)) {
+            return Failure(TicketVerifyFailure::InvalidJson, "Ticket diagnostics are invalid");
+        }
+
         TicketVerifyResult result;
         result.valid = true;
+        result.ticket.version = static_cast<uint8_t>(version);
         result.ticket.productId = productId;
         result.ticket.sessionId = value["session_id"].get<std::string>();
         result.ticket.licenseId = value["license_id"].get<std::string>();
@@ -153,6 +167,8 @@ TicketVerifyResult TicketVerifier::Verify(
         result.ticket.pid = static_cast<uint32_t>(pid);
         result.ticket.issuedAt = issuedAt;
         result.ticket.expiresAt = expiresAt;
+        result.ticket.diagnosticUntil = diagnosticUntil;
+        result.ticket.diagnosticLevel = static_cast<uint8_t>(diagnosticLevel);
         std::vector<uint8_t> layoutSeedInput;
         layoutSeedInput.reserve(payloadBytes.size() + signature.size());
         layoutSeedInput.insert(layoutSeedInput.end(), payloadBytes.begin(), payloadBytes.end());

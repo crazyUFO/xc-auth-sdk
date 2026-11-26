@@ -21,6 +21,7 @@ enum class TicketVerifyFailure : uint8_t {
 };
 
 struct VerifiedTicket {
+    uint8_t version = 0;
     std::string productId;
     std::string sessionId;
     std::string licenseId;
@@ -29,6 +30,8 @@ struct VerifiedTicket {
     uint32_t pid = 0;
     int64_t issuedAt = 0;
     int64_t expiresAt = 0;
+    int64_t diagnosticUntil = 0;
+    uint8_t diagnosticLevel = 0;
     // Session-bound material for the separately delivered runtime layout.
     // Populated only after the Ticket V2 signature and all bindings pass.
     std::array<uint8_t, 32> layoutKeySeed{};
